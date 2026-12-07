@@ -20,15 +20,12 @@ export interface MealPlanWithDetails {
   isActive: boolean
   createdAt: Date
   updatedAt: Date
-  mealPlanDays: Array<{
+  slots: Array<{
     id: string
-    date: Date
-    meals: Array<{
-      id: string
-      recipeId: string
-      mealType: string
-      servings: number
-    }>
+    day: Date
+    meal: string
+    servings: number
+    recipeId: string
   }>
 }
 
@@ -57,11 +54,11 @@ export class MealPlanService {
           isActive: true
         },
         include: {
-          mealPlanDays: {
+          slots: {
             include: {
-              meals: true
+              recipe: true
             },
-            orderBy: { date: 'asc' }
+            orderBy: { day: 'asc' }
           }
         }
       })
@@ -78,11 +75,11 @@ export class MealPlanService {
       const mealPlans = await prisma.mealPlan.findMany({
         where: { userId, isActive: true },
         include: {
-          mealPlanDays: {
+          slots: {
             include: {
-              meals: true
+              recipe: true
             },
-            orderBy: { date: 'asc' }
+            orderBy: { day: 'asc' }
           }
         },
         orderBy: { createdAt: 'desc' }
@@ -104,11 +101,11 @@ export class MealPlanService {
           isActive: true 
         },
         include: {
-          mealPlanDays: {
+          slots: {
             include: {
-              meals: true
+              recipe: true
             },
-            orderBy: { date: 'asc' }
+            orderBy: { day: 'asc' }
           }
         }
       })
@@ -123,45 +120,37 @@ export class MealPlanService {
   async addMealsToDay(data: AddMealToPlanData): Promise<void> {
     try {
       await prisma.$transaction(async (tx) => {
-        // Create or find the meal plan day
-        let mealPlanDay = await tx.mealPlanDay.findUnique({
-          where: {
-            mealPlanId_date: {
-              mealPlanId: data.mealPlanId,
-              date: data.date
-            }
-          }
-        })
-
-        if (!mealPlanDay) {
-          mealPlanDay = await tx.mealPlanDay.create({
-            data: {
-              mealPlanId: data.mealPlanId,
-              date: data.date
-            }
-          })
-        }
-
-        // Add meals to the day
         for (const meal of data.meals) {
-          await tx.mealPlanMeal.upsert({
+          // Check if a slot for this day+mealType already exists
+          let slot = await tx.mealPlanSlot.findUnique({
             where: {
-              mealPlanDayId_mealType: {
-                mealPlanDayId: mealPlanDay.id,
-                mealType: meal.mealType
+              mealPlanId_day_meal: {
+                mealPlanId: data.mealPlanId,
+                day: data.date,
+                meal: meal.mealType
               }
-            },
-            update: {
-              recipeId: meal.recipeId,
-              servings: meal.servings
-            },
-            create: {
-              mealPlanDayId: mealPlanDay.id,
-              recipeId: meal.recipeId,
-              mealType: meal.mealType,
-              servings: meal.servings
             }
           })
+
+          if (slot) {
+            await tx.mealPlanSlot.update({
+              where: { id: slot.id },
+              data: {
+                recipeId: meal.recipeId,
+                servings: meal.servings
+              }
+            })
+          } else {
+            await tx.mealPlanSlot.create({
+              data: {
+                mealPlanId: data.mealPlanId,
+                recipeId: meal.recipeId,
+                day: data.date,
+                meal: meal.mealType,
+                servings: meal.servings
+              }
+            })
+          }
         }
       })
     } catch (error) {
@@ -172,23 +161,13 @@ export class MealPlanService {
 
   async removeMealFromDay(mealPlanId: string, date: Date, mealType: string): Promise<void> {
     try {
-      const mealPlanDay = await prisma.mealPlanDay.findUnique({
+      await prisma.mealPlanSlot.deleteMany({
         where: {
-          mealPlanId_date: {
-            mealPlanId,
-            date
-          }
+          mealPlanId,
+          day: date,
+          meal: mealType
         }
       })
-
-      if (mealPlanDay) {
-        await prisma.mealPlanMeal.deleteMany({
-          where: {
-            mealPlanDayId: mealPlanDay.id,
-            mealType
-          }
-        })
-      }
     } catch (error) {
       logger.error('Error removing meal from meal plan day:', error)
       throw error
@@ -209,21 +188,19 @@ export class MealPlanService {
 
   async generateGroceryList(mealPlanId: string, userId: string): Promise<string> {
     try {
-      // Get the meal plan with all meals
+      // Get the meal plan with all slots and their recipes
       const mealPlan = await this.getMealPlanById(mealPlanId, userId)
       if (!mealPlan) {
         throw new Error('Meal plan not found')
       }
 
-      // Get all unique recipe IDs from the meal plan
+      // Get all unique recipe IDs from the meal plan slots
       const recipeIds = new Set<string>()
       const recipeServings: { [key: string]: number } = {}
       
-      mealPlan.mealPlanDays.forEach(day => {
-        day.meals.forEach(meal => {
-          recipeIds.add(meal.recipeId)
-          recipeServings[meal.recipeId] = (recipeServings[meal.recipeId] || 0) + meal.servings
-        })
+      mealPlan.slots.forEach(slot => {
+        recipeIds.add(slot.recipeId)
+        recipeServings[slot.recipeId] = (recipeServings[slot.recipeId] || 0) + slot.servings
       })
 
       // Fetch all recipes and their ingredients
@@ -242,7 +219,7 @@ export class MealPlanService {
       })
 
       // Combine ingredients from all recipes
-      const combinedIngredients: { [key: string]: { quantity: number, unit: string, category?: string } } = {}
+      const combinedIngredients: { [key: string]: { quantity: number, unit: string | null, category?: string | null } } = {}
 
       recipes.forEach(recipe => {
         const multiplier = recipeServings[recipe.id] / recipe.servings
@@ -267,9 +244,7 @@ export class MealPlanService {
       const groceryList = await prisma.groceryList.create({
         data: {
           userId,
-          mealPlanId,
-          name: `${mealPlan.name} - Grocery List`,
-          description: `Generated from meal plan: ${mealPlan.name}`
+          name: `${mealPlan.name} - Grocery List`
         }
       })
 
@@ -286,8 +261,8 @@ export class MealPlanService {
         }
       })
 
-      await prisma.groceryListItem.createMany({
-        data: groceryItems
+      await prisma.groceryItem.createMany({
+        data: groceryItems as any[]
       })
 
       return groceryList.id

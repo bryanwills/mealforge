@@ -102,7 +102,8 @@ export class RecipeService {
             data: {
               name: ingredientData.name.toLowerCase(),
               category: 'unknown',
-              commonUnits: [ingredientData.unit]
+              commonUnits: [ingredientData.unit],
+              user: { connect: { id: userId } }
             }
           })
         }
@@ -124,7 +125,14 @@ export class RecipeService {
 
       // Return the recipe (with ingredients if they exist)
       return await tx.recipe.findUnique({
-        where: { id: recipe.id }
+        where: { id: recipe.id },
+        include: {
+          ingredients: {
+            include: {
+              ingredient: true
+            }
+          }
+        }
       }) as RecipeWithIngredients
     })
   }
@@ -148,7 +156,14 @@ export class RecipeService {
   async getUserRecipes(userId: string): Promise<RecipeWithIngredients[]> {
     return await prisma.recipe.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      include: {
+        ingredients: {
+          include: {
+            ingredient: true
+          }
+        }
+      }
     }) as RecipeWithIngredients[]
   }
 
@@ -158,7 +173,14 @@ export class RecipeService {
       where: { isPublic: true },
       orderBy: { createdAt: 'desc' },
       take: limit,
-      skip: offset
+      skip: offset,
+      include: {
+        ingredients: {
+          include: {
+            ingredient: true
+          }
+        }
+      }
     }) as RecipeWithIngredients[]
   }
 
@@ -194,7 +216,8 @@ export class RecipeService {
               data: {
                 name: ingredientData.name.toLowerCase(),
                 category: 'unknown',
-                commonUnits: [ingredientData.unit]
+                commonUnits: [ingredientData.unit],
+                user: { connect: { id: recipe.userId } }
               }
             })
           }

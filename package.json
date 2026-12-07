@@ -33,6 +33,7 @@
     "packages/*"
   ],
   "dependencies": {
+    "@clerk/nextjs": "^6.39.3",
     "next-auth": "^4.24.15"
   }
 }

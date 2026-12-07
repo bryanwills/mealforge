@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { auth } from '@/lib/auth-config'
 import { VideoProcessingQueue } from '@/lib/video-processing-queue'
 import { logger } from '@/lib/logger'
 
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
     if (userId) {
       // Get all jobs for a user
       const queue = VideoProcessingQueue.getInstance()
-      const jobs = queue.getUserJobs(userId)
+      const jobs = await queue.getUserJobs(userId)
 
       return NextResponse.json({
         success: true,
@@ -59,6 +60,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
+    }
+
     const body = await request.json()
     const { videoId, platform, url, file, priority = 'normal', processingOptions = {} } = body
 
@@ -70,7 +76,7 @@ export async function POST(request: NextRequest) {
     }
 
     const queue = VideoProcessingQueue.getInstance()
-    const jobId = await queue.addJob(videoId, platform, {
+    const jobId = await queue.addJob(videoId, platform, session.user.id, {
       url,
       file,
       priority,
@@ -113,7 +119,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const queue = VideoProcessingQueue.getInstance()
-    const cancelled = queue.cancelJob(jobId)
+    const cancelled = await queue.cancelJob(jobId)
 
     if (cancelled) {
       logger.info('Video processing job cancelled', { jobId })
@@ -155,7 +161,7 @@ export async function PATCH(request: NextRequest) {
 
     switch (action) {
       case 'retry':
-        const retried = queue.retryJob(jobId)
+        const retried = await queue.retryJob(jobId)
         if (retried) {
           logger.info('Video processing job retry initiated', { jobId })
 

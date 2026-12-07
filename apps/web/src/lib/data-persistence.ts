@@ -176,11 +176,11 @@ export class DataPersistenceService {
           },
           mealPlans: {
             include: {
-              mealPlanDays: {
+              slots: {
                 include: {
-                  meals: true
+                  recipe: true
                 },
-                orderBy: { date: 'asc' }
+                orderBy: { day: 'asc' }
               }
             },
             orderBy: { createdAt: 'desc' }
@@ -262,9 +262,9 @@ export class DataPersistenceService {
         },
         mealPlans: {
           include: {
-            mealPlanDays: {
+            slots: {
               include: {
-                meals: true
+                recipe: true
               }
             }
           }

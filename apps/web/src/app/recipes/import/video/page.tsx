@@ -128,7 +128,7 @@ export default function VideoImportPage() {
   }
 
   const getVideoMetadata = () => {
-    if (!importResult) return null
+    if (!importResult?.videoMetadata) return undefined
 
     return {
       platform: importResult.videoMetadata.platform,
@@ -212,7 +212,7 @@ export default function VideoImportPage() {
             currentStep={currentStepName}
             estimatedTime={estimatedTime}
             steps={processingSteps}
-            error={error}
+            error={error ?? undefined}
             videoMetadata={getVideoMetadata()}
           />
         </TabsContent>
@@ -221,9 +221,8 @@ export default function VideoImportPage() {
         <TabsContent value="preview" className="mt-0">
           {importResult && (
             <VideoRecipePreview
-              result={importResult}
+              importResult={importResult}
               onSave={handleSaveRecipe}
-              onCancel={handleCancel}
             />
           )}
         </TabsContent>

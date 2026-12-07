@@ -29,7 +29,7 @@ export interface AggregatedRecipeResult {
 }
 
 export interface ConfidenceScore {
-  value: string | number | string[] | ImportedRecipeData['ingredients'] | undefined
+  value: any
   confidence: number
   source: string
   method: string

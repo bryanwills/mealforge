@@ -51,8 +51,6 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth()
 
-    logger.debug('Saved recipes POST request', { clerkUserId: session.user.id })
-
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Unauthorized' },

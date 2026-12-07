@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
       const converted = convertIngredientQuantity(
         recipeIngredient.ingredient.name,
         recipeIngredient.quantity,
-        recipeIngredient.unit
+        recipeIngredient.unit ?? "pieces"
       )
 
       const key = `${recipeIngredient.ingredient.name}-${converted.unit}`

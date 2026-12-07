@@ -14,6 +14,10 @@ model User {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String?
+  firstName String?
+  lastName  String?
+  password  String?
+  preferences Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -24,6 +28,9 @@ model User {
   videoRecipes  VideoRecipe[]
   videoFiles    VideoFile[]
   videoImportLogs VideoImportLog[]
+  mealPlans MealPlan[]
+  groceryLists GroceryList[]
+  ingredients Ingredient[]
 
   @@map("users")
 }
@@ -40,10 +47,12 @@ model Recipe {
   cuisine     String?
   tags        String[]
   instructions String[]
-  ingredients Json[] // Array of ingredient objects
+  legacyIngredients Json[] // Legacy JSON storage kept for migration compatibility
   sourceUrl   String?
   isPublic    Boolean  @default(false)
   isShared    Boolean  @default(false)
+  externalId  String?
+  importSource String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   userId      String
@@ -51,6 +60,8 @@ model Recipe {
   // Relations
   user        User         @relation(fields: [userId], references: [id])
   savedRecipes SavedRecipe[]
+  ingredients RecipeIngredient[] @relation("RecipeIngredients")
+  mealPlanSlots MealPlanSlot[]
 
   @@map("recipes")
 }
@@ -188,4 +199,104 @@ model VideoImportLog {
   user User @relation(fields: [userId], references: [id])
 
   @@map("video_import_logs")
+}
+// Meal Planners and Grocery List Models
+
+model MealPlan {
+  id        String   @id @default(cuid())
+  name      String
+  description String?
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+
+  user  User         @relation(fields: [userId], references: [id])
+  slots MealPlanSlot[]
+
+  @@map("meal_plans")
+}
+
+model MealPlanSlot {
+  id         String   @id @default(cuid())
+  mealPlanId String
+  recipeId   String
+  day        DateTime
+  meal       String   @default("lunch")
+  servings   Int      @default(2)
+
+  mealPlan MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([mealPlanId, day, meal])
+  @@map("meal_plan_slots")
+}
+
+model GroceryList {
+  id        String   @id @default(cuid())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  userId    String
+
+  user  User        @relation(fields: [userId], references: [id])
+  items GroceryItem[]
+
+  @@map("grocery_lists")
+}
+
+model GroceryItem {
+  id           String   @id @default(cuid())
+  groceryListId String
+  ingredient   String
+  quantity     Float    @default(1)
+  unit         String?
+  checked      Boolean  @default(false)
+  purchasedAt  DateTime?
+  createdAt    DateTime @default(now())
+
+  list GroceryList @relation(fields: [groceryListId], references: [id], onDelete: Cascade)
+
+  @@map("grocery_items")
+}
+
+// Recipe ingredients are stored directly in Recipe.ingredients JSON
+// This model is for legacy code compatibility but not actively used
+model RecipeIngredient {
+  id           String   @id @default(cuid())
+  recipeId     String
+  order        Int      @default(0)
+  quantity     Float    @default(1)
+  unit         String?
+  isOptional   Boolean  @default(false)
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  ingredientId String
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation("RecipeIngredients", fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@map("recipe_ingredients")
+}model Ingredient {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  category    String?
+  unit        String?
+  commonUnits String[]
+  isActive    Boolean  @default(true)
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeIngredients RecipeIngredient[]
+
+  @@map("ingredients")
 }
