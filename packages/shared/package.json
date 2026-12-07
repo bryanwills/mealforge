@@ -10,7 +10,7 @@
     "test": "echo 'shared test complete'"
   },
   "dependencies": {
-    "zod": "^4.0.11"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^24",
