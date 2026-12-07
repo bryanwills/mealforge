@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/lib/auth-config";
 import { db } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
 
     // Check if user already exists
     const existingUser = await db.user.findUnique({
-      where: { clerkId: session.user.id },
+      where: { id: session.user.id },
     });
 
     if (existingUser) {
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     // Create new user
     const user = await db.user.create({
       data: {
-        clerkId: session.user.id,
+        id: session.user.id,
         email: email || "",
         firstName: firstName || "",
         lastName: lastName || "",
@@ -69,7 +69,7 @@ export async function GET() {
     }
 
     const user = await db.user.findUnique({
-      where: { clerkId: session.user.id },
+      where: { id: session.user.id },
     });
 
     if (!user) {

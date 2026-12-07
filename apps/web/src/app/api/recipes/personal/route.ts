@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { db } from "@/lib/db"
 
 export async function GET() {
@@ -15,7 +15,7 @@ export async function GET() {
 
     // Get the user from the database
     const user = await db.user.findUnique({
-      where: { clerkId: session.user.id }
+      where: { id: session.user.id }
     })
 
     if (!user) {
@@ -28,7 +28,7 @@ export async function GET() {
     // Fetch personal recipes for the user
     const recipes = await db.recipe.findMany({
       where: {
-        session.user.id: user.id
+        userId: user.id
       },
       include: {
         ingredients: {

@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger'
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const session.user.id = searchParams.get('session.user.id')
+    const userId = searchParams.get('userId')
     const jobId = searchParams.get('jobId')
 
     if (jobId) {
@@ -26,10 +26,10 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    if (session.user.id) {
+    if (userId) {
       // Get all jobs for a user
       const queue = VideoProcessingQueue.getInstance()
-      const jobs = queue.getUserJobs(session.user.id)
+      const jobs = queue.getUserJobs(userId)
 
       return NextResponse.json({
         success: true,

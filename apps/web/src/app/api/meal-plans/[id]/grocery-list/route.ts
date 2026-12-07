@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { mealPlanService } from "@/lib/meal-plan-service"
 import { DataPersistenceService } from "@/lib/data-persistence"
 import { logger } from "@/lib/logger"
@@ -8,9 +8,11 @@ const dataService = new DataPersistenceService()
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -28,11 +30,11 @@ export async function POST(
       )
     }
 
-    const groceryListId = await mealPlanService.generateGroceryList(params.id, dbUser.id)
+    const groceryListId = await mealPlanService.generateGroceryList(id, dbUser.id)
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       success: true,
-      groceryListId 
+      groceryListId
     })
   } catch (error) {
     logger.error('Failed to generate grocery list:', error)

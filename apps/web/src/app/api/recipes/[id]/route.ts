@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { recipeAPIService, mockExternalRecipes } from "@/lib/recipe-api"
 import { db } from "@/lib/db"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 
 interface ExtendedIngredient {
   name: string
@@ -92,7 +92,7 @@ export async function GET(
       try {
         // Get the user from the database
         const user = await db.user.findUnique({
-          where: { clerkId: session.user.id }
+          where: { id: session.user.id }
         })
 
         if (!user) {
@@ -106,7 +106,7 @@ export async function GET(
         const recipe = await db.recipe.findFirst({
           where: {
             id: recipeId,
-            session.user.id: user.id
+            userId: user.id
           },
           include: {
             ingredients: {

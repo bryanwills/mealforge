@@ -34,14 +34,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const user = await db.user.findUnique({
-          where: { email: credentials.email }
+          where: { email: credentials.email as string }
         });
 
         if (!user || !user.password) {
           return null;
         }
 
-        const isPasswordValid = await bcrypt.compare(credentials.password, user.password);
+        const isPasswordValid = await bcrypt.compare(credentials.password as string, user.password);
 
         if (!isPasswordValid) {
           return null;
@@ -54,7 +54,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     session: async ({ session, user }) => {
       if (session?.user && user) {
-        session.user.id = user.id;
+        session.user.id = user.id as string;
         session.user.email = user.email;
         session.user.name = user.name;
         session.user.image = user.image;

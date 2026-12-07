@@ -22,8 +22,7 @@ export async function POST(
     logger.debug('Like recipe - User check', {
       clerkUserId: session.user.id,
       existsInDb: !!dbUser,
-      dbUserId: dbUser?.id,
-      dbClerkId: dbUser?.clerkId
+      dbUserId: dbUser?.id
     })
 
     if (!dbUser) {
@@ -36,7 +35,7 @@ export async function POST(
         const syncedUser = await authService.syncCurrentUser()
         logger.info('User synced successfully', {
           syncedUserId: syncedUser?.id,
-          syncedClerkId: syncedUser?.provider === 'clerk' ? session.user.id : null
+          syncedProvider: syncedUser?.provider ?? null
         })
 
         // Get the synced user from database
@@ -94,7 +93,7 @@ export async function DELETE(
         const syncedUser = await authService.syncCurrentUser()
         logger.info('User synced successfully', {
           syncedUserId: syncedUser?.id,
-          syncedClerkId: syncedUser?.provider === 'clerk' ? session.user.id : null
+          syncedProvider: syncedUser?.provider ?? null
         })
 
         // Get the synced user from database
