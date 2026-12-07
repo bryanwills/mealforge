@@ -37,7 +37,7 @@ export class AuthSyncService {
         if (authUser.provider && authUser.providerId) {
           user = await prisma.user.findFirst({
             where: {
-              clerkId: authUser.providerId // Using clerkId as the provider ID field
+              id: authUser.providerId // Using id as the provider ID field
             }
           })
         }
@@ -51,7 +51,6 @@ export class AuthSyncService {
             email: authUser.email,
             firstName: authUser.firstName,
             lastName: authUser.lastName,
-            clerkId: authUser.providerId || user.clerkId, // Keep existing if no new provider ID
             updatedAt: new Date()
           }
         })
@@ -59,10 +58,9 @@ export class AuthSyncService {
         // Create new user
         user = await prisma.user.create({
           data: {
-            email: authUser.email,
+            email: authUser.email ?? "",
             firstName: authUser.firstName,
             lastName: authUser.lastName,
-            clerkId: authUser.providerId || authUser.id, // Use provider ID or fallback to auth user ID
             preferences: {}
           }
         })
@@ -92,7 +90,7 @@ export class AuthSyncService {
   async getUserByProviderId(providerId: string) {
     return await prisma.user.findFirst({
       where: {
-        clerkId: providerId
+        id: providerId
       }
     })
   }

@@ -1,67 +1,91 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth-config'
-import { DataPersistenceService } from '@/lib/data-persistence'
+import { NextResponse } from "next/server"
+import { auth } from "@/lib/auth-config"
+import { PrismaClient } from "@prisma/client"
+import { DataPersistenceService } from "@/lib/data-persistence"
 
+const prisma = new PrismaClient()
 const dataService = new DataPersistenceService()
 
 export async function GET() {
   try {
+    // Check auth
     const session = await auth()
-    const user = await currentUser()
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "Not authenticated" },
+        { status: 401 }
+      )
+    }
+    const user = session.user
 
-    if (!session.user.id || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!user.id) {
+      return NextResponse.json(
+        { error: "No user ID in session" },
+        { status: 401 }
+      )
     }
 
-    // Test database connection
-    const dbUser = await dataService.getUserByClerkId(session.user.id)
+    // Test 1: Get user by auth ID
+    const userRecord = await dataService.getUserByClerkId(user.id)
 
-    // If user doesn't exist, try to create them
-    if (!dbUser) {
-      try {
-        const syncedUser = await dataService.syncUserFromAuth(
-          session.user.id,
-          user.emailAddresses?.[0]?.emailAddress || '',
-          user.firstName || undefined,
-          user.lastName || undefined,
-          'clerk'
-        )
+    // Test 2: Sync user
+    const synced = await dataService.syncUserFromAuth(
+      user.id,
+      user.email || "",
+      user.name || undefined,
+      undefined,
+      "nextauth"
+    )
 
-        return NextResponse.json({
-          message: 'Database connection successful',
-          userCreated: true,
-          user: {
-            id: syncedUser.id,
-            email: syncedUser.email,
-            clerkId: syncedUser.clerkId
-          }
-        })
-      } catch (syncError) {
-        console.error('Failed to sync user:', syncError)
-        return NextResponse.json({
-          message: 'Database connection successful but user sync failed',
-          userCreated: false,
-          error: syncError instanceof Error ? syncError.message : 'Unknown error'
-        })
-      }
-    }
+    // Test 3: Get user meal plans
+    const mealPlans = await (prisma as any).mealPlan.findMany({
+      where: { userId: user.id },
+      take: 5
+    })
+
+    // Test 4: Get user recipes
+    const recipes = await (prisma as any).recipe.findMany({
+      where: { userId: user.id },
+      take: 5
+    })
 
     return NextResponse.json({
-      message: 'Database connection successful',
-      userExists: true,
-      user: {
-        id: dbUser.id,
-        email: dbUser.email,
-        clerkId: dbUser.clerkId
+      success: true,
+      message: "Database connectivity OK",
+      details: {
+        user: {
+          authId: user.id,
+          email: user.email,
+          name: user.name,
+          foundInDb: !!userRecord
+        },
+        syncedUser: synced
+          ? {
+              id: (synced as any).id,
+              email: (synced as any).email || ""
+            }
+          : null,
+        mealPlanCount: mealPlans.length,
+        recentMealPlans: mealPlans.map((p: any) => ({
+          id: p.id,
+          name: p.name
+        })),
+        recipeCount: recipes.length,
+        recentRecipes: recipes.map((r: any) => ({
+          id: r.id,
+          title: r.title
+        }))
       }
     })
   } catch (error) {
-    console.error('Database test error:', error)
-    return NextResponse.json({
-      error: 'Database connection failed',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 })
+    console.error("Database test failed:", error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      },
+      { status: 500 }
+    )
   }
 }
-
-export const dynamic = 'force-dynamic'

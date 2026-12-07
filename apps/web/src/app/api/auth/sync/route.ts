@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
-import { AuthService } from '@/lib/auth-service'
-import { authConfig } from '@/lib/auth-config'
+import { NextAuthProvider, AuthService } from '@/lib/auth-service'
 
-const authService = new AuthService(authConfig.createAuthProvider())
+const authService = new AuthService(new NextAuthProvider())
 
 export async function POST() {
   try {

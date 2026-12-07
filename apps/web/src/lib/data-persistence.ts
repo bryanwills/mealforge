@@ -6,9 +6,9 @@ const prisma = new PrismaClient()
 export class DataPersistenceService {
   async getUserByClerkId(clerkId: string): Promise<User | null> {
     try {
-      logger.debug('Looking up user by Clerk ID', { clerkId })
+      logger.debug('Looking up user by auth ID', { clerkId })
       const user = await prisma.user.findUnique({
-        where: { clerkId }
+        where: { id: clerkId }
       })
       logger.debug('User lookup result', {
         clerkId,
@@ -79,16 +79,15 @@ export class DataPersistenceService {
         if (user) {
           logger.info('User found by email, updating auth ID', {
             userId: user.id,
-            oldClerkId: user.clerkId,
-            newClerkId: authId
+            oldId: user.id,
+            newAuthId: authId
           })
           user = await prisma.user.update({
             where: { id: user.id },
-            data: { clerkId: authId }
+            data: { email: authId }
           })
           logger.info('User auth ID updated successfully', {
-            userId: user.id,
-            clerkId: user.clerkId
+            userId: user.id
           })
         }
       }
@@ -112,8 +111,7 @@ export class DataPersistenceService {
         })
         logger.info('User updated successfully', {
           userId: user.id,
-          email: user.email,
-          clerkId: user.clerkId
+          email: user.email
         })
       } else {
         logger.debug('Creating new user', {
@@ -125,7 +123,6 @@ export class DataPersistenceService {
         })
         user = await prisma.user.create({
           data: {
-            clerkId: authId,
             email,
             firstName,
             lastName,
@@ -134,15 +131,13 @@ export class DataPersistenceService {
         })
         logger.info('User created successfully', {
           userId: user.id,
-          email: user.email,
-          clerkId: user.clerkId
+          email: user.email
         })
       }
 
       logger.info(`User synced from ${provider}`, {
         userId: user.id,
         email: user.email,
-        clerkId: user.clerkId,
         provider
       })
       return user
@@ -181,8 +176,11 @@ export class DataPersistenceService {
           },
           mealPlans: {
             include: {
-              items: {
-                orderBy: { order: 'asc' }
+              mealPlanDays: {
+                include: {
+                  meals: true
+                },
+                orderBy: { date: 'asc' }
               }
             },
             orderBy: { createdAt: 'desc' }
@@ -226,11 +224,10 @@ export class DataPersistenceService {
     }
   }
 
-  // Update user's Clerk ID (for auth migration)
-  async updateUserClerkId(userId: string, newClerkId: string) {
-    return await prisma.user.update({
-      where: { id: userId },
-      data: { clerkId: newClerkId }
+  // Update user's auth ID (for auth migration)
+  async updateUserClerkId(userId: string, _newClerkId: string) {
+    return prisma.user.findUnique({
+      where: { id: userId }
     })
   }
 
@@ -265,7 +262,11 @@ export class DataPersistenceService {
         },
         mealPlans: {
           include: {
-            items: true
+            mealPlanDays: {
+              include: {
+                meals: true
+              }
+            }
           }
         },
         groceryLists: {

@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     const userIngredients = await prisma.recipeIngredient.findMany({
       where: {
         recipe: {
-          session.user.id: dbUser.id
+          userId: dbUser.id
         }
       },
       include: {
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.name.localeCompare(b.name))
 
     logger.info('User ingredients retrieved', {
-      session.user.id: dbUser.id,
+      userId: dbUser.id,
       ingredientCount: aggregatedIngredients.length,
       totalRecipeIngredients: userIngredients.length
     })

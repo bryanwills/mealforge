@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { mealPlanService } from "@/lib/meal-plan-service"
 import { DataPersistenceService } from "@/lib/data-persistence"
 import { logger } from "@/lib/logger"
@@ -8,9 +8,11 @@ const dataService = new DataPersistenceService()
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -21,6 +23,7 @@ export async function GET(
     }
 
     const dbUser = await dataService.getUserByClerkId(session.user.id)
+
     if (!dbUser) {
       return NextResponse.json(
         { error: 'User not found in database' },
@@ -28,8 +31,7 @@ export async function GET(
       )
     }
 
-    const mealPlan = await mealPlanService.getMealPlanById(params.id, dbUser.id)
-
+    const mealPlan = await mealPlanService.getMealPlanById(id, dbUser.id)
     if (!mealPlan) {
       return NextResponse.json(
         { error: 'Meal plan not found' },
@@ -49,9 +51,11 @@ export async function GET(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -62,14 +66,23 @@ export async function DELETE(
     }
 
     const dbUser = await dataService.getUserByClerkId(session.user.id)
-    if (!dbUser) {
+
+    if (!dbUser?.id) {
       return NextResponse.json(
-        { error: 'User not found in database' },
+        { error: 'User not found' },
         { status: 404 }
       )
     }
 
-    await mealPlanService.deleteMealPlan(params.id, dbUser.id)
+    const exists = await mealPlanService.getMealPlanById(id, dbUser.id)
+    if (!exists) {
+      return NextResponse.json(
+        { error: 'Meal plan not found' },
+        { status: 404 }
+      )
+    }
+
+    await mealPlanService.deleteMealPlan(id, dbUser.id)
 
     return NextResponse.json({ success: true })
   } catch (error) {

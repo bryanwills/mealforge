@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { mealPlanService } from "@/lib/meal-plan-service"
 import { DataPersistenceService } from "@/lib/data-persistence"
 import { logger } from "@/lib/logger"

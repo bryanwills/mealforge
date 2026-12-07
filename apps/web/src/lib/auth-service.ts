@@ -80,7 +80,7 @@ export class AuthService {
 
       return {
         id: syncedUser.id,
-        email: syncedUser.email,
+        email: syncedUser.email || "",
         firstName: syncedUser.firstName || undefined,
         lastName: syncedUser.lastName || undefined,
         provider: userInfo.provider

@@ -17,17 +17,17 @@ export async function POST(request: NextRequest) {
     const dataPersistence = new DataPersistenceService()
     const dbUser = await dataPersistence.getUserByClerkId(session.user.id)
     if (!dbUser) {
-      logger.warn('User not found in database for cleanup', { session.user.id })
+      logger.warn('User not found in database for cleanup', { clerkUserId: session.user.id })
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
-    logger.info('Starting database cleanup for user', { session.user.id: dbUser.id })
+    logger.info('Starting database cleanup for user', { userId: dbUser.id })
 
     // Perform cleanup
     const cleanupResult = await DatabaseCleanupService.cleanupUserData(dbUser.id)
 
     logger.info('Database cleanup completed', {
-      session.user.id: dbUser.id,
+      userId: dbUser.id,
       result: cleanupResult
     })
 

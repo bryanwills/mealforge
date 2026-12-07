@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { mealPlanService } from "@/lib/meal-plan-service"
 import { DataPersistenceService } from "@/lib/data-persistence"
 import { logger } from "@/lib/logger"
@@ -8,9 +8,11 @@ const dataService = new DataPersistenceService()
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -39,7 +41,7 @@ export async function POST(
     }
 
     await mealPlanService.addMealsToDay({
-      mealPlanId: params.id,
+      mealPlanId: id,
       date: new Date(date),
       meals
     })
@@ -56,9 +58,11 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -88,7 +92,7 @@ export async function DELETE(
     }
 
     await mealPlanService.removeMealFromDay(
-      params.id,
+      id,
       new Date(date),
       mealType
     )

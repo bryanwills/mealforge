@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { db } from "@/lib/db"
 import { loadSavedRecipes } from "@/lib/saved-recipes-persistence"
 
@@ -16,7 +16,7 @@ export async function GET() {
 
     // Get the user from the database
     const user = await db.user.findUnique({
-      where: { clerkId: session.user.id }
+      where: { id: session.user.id }
     })
 
     if (!user) {
@@ -35,11 +35,11 @@ export async function GET() {
 
     // Get other stats from database
     const mealPlansCount = await db.mealPlan.count({
-      where: { session.user.id: user.id, isActive: true }
+      where: { userId: user.id, isActive: true }
     })
 
     const groceryListsCount = await db.groceryList.count({
-      where: { session.user.id: user.id, isActive: true }
+      where: { userId: user.id, isActive: true }
     })
 
     const ingredientsCount = await db.ingredient.count({
@@ -63,6 +63,6 @@ export async function GET() {
 
 // Function to update saved recipes count (called from saved recipes API)
 // This is now handled by the file-based storage in saved-recipes-persistence
-function updateSavedRecipesCount(session.user.id: string, count: number) {
-  console.log(`Saved recipes count updated for user ${session.user.id}: ${count}`)
+function updateSavedRecipesCount(userId: string, count: number) {
+  console.log(`Saved recipes count updated for user ${userId}: ${count}`)
 }

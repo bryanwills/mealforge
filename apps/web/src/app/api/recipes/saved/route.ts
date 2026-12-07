@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@clerk/nextjs/server"
+import { auth } from "@/lib/auth-config"
 import { RecipeService } from "@/lib/recipe-service"
 import { DataPersistenceService } from "@/lib/data-persistence"
 import { logger } from "@/lib/logger"
@@ -65,8 +65,7 @@ export async function POST(request: NextRequest) {
     logger.debug('Saved recipes - User check', {
       clerkUserId: session.user.id,
       existsInDb: !!dbUser,
-      dbUserId: dbUser?.id,
-      dbClerkId: dbUser?.clerkId
+      dbUserId: dbUser?.id
     })
 
     if (!dbUser) {
@@ -79,7 +78,7 @@ export async function POST(request: NextRequest) {
         const syncedUser = await authService.syncCurrentUser()
         logger.info('User synced successfully', {
           syncedUserId: syncedUser?.id,
-          syncedClerkId: syncedUser?.provider === 'clerk' ? session.user.id : null
+          syncedProvider: syncedUser?.provider ?? null
         })
 
         // Get the synced user from database
@@ -134,7 +133,7 @@ export async function POST(request: NextRequest) {
       logger.info('Recipe saved successfully', {
         recipeId: savedRecipe.id,
         title: savedRecipe.title,
-        session.user.id: savedRecipe.session.user.id
+        userId: savedRecipe.userId
       })
 
       return NextResponse.json({
@@ -163,7 +162,7 @@ export async function POST(request: NextRequest) {
       logger.info('Recipe unsaved successfully', {
         recipeId: recipeToDelete.id,
         title: recipeToDelete.title,
-        session.user.id: recipeToDelete.session.user.id
+        userId: recipeToDelete.userId
       })
 
       return NextResponse.json({

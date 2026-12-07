@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const session.user.id = session.user.id
-    const recipes = await recipeService.getUserRecipes(session.user.id)
+    const userId = session.user.id
+    const recipes = await recipeService.getUserRecipes(userId)
     return NextResponse.json(recipes)
   } catch (error) {
     console.error('Error fetching recipes:', error)
@@ -30,9 +30,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const session.user.id = session.user.id
+    const userId = session.user.id
     const data = await request.json()
-    const recipe = await recipeService.createRecipe(session.user.id, data)
+    const recipe = await recipeService.createRecipe(userId, data)
 
     return NextResponse.json(recipe, { status: 201 })
   } catch (error) {
